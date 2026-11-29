@@ -9,3 +9,11 @@ S4 owns the file and the merge. Each student writes their own section.
 5. Task 4: THz circuit (S4): L, C, R choice, stability, limit cycle, I(t) and U(t)
 6. Conclusion and open questions (all, S4 merges)
 7. References (each student adds their own)
+
+## 3. Task 2. Bias and I–V curve
+
+The emitter band edge is the energy reference. Positive bias lowers the collector band edge and its Fermi level by U eV. The potential drops linearly across the two barriers and the well and is constant in both leads.
+
+Transmission is computed by backward shooting with flux normalisation and checked with a linear Galerkin discretisation with outgoing boundary conditions. Adaptive Simpson quadrature of the Tsu–Esaki supply yields current density. Multiplication by the assumed area of 1 µm² gives current in amperes.
+
+The voltage sweep and conductance are saved in results/task2/task2_iv.csv. The two SVG figures show the I–V curve and the differential conductance, with the negative-conductance interval shaded. The point of minimum conductance is the recommended circuit bias. The summary CSV gives the peak and valley, their current ratio, the minimum slope, and the estimate 2Eᵣ for comparison with the numerical peak voltage. When the Task 1 implementation is unavailable, the zero-bias shooting spectrum supplies the resonance and its half-width.

@@ -7,8 +7,33 @@ using RTD
 end
 
 @testset "S2 transport" begin
-    # TODO (S2): I(0) = 0, I ≥ 0 for U > 0, NDC found on RTD.mock_I_rtd at the known place
+    p = RTD.default_params()
     @test RTD.mock_I_rtd(0.0) == 0.0
+    @test RTD.current_density(0.0, p) == 0.0
+    @test RTD.current_density(0.15, p) > 0.0
+    @test RTD.current_density(-0.15, p) ≈ -RTD.current_density(0.15, p) rtol=1e-4
+    @test RTD.bias_potential(-1.0, p, 0.2) == 0.0
+    @test RTD.bias_potential(20.0, p, 0.2) == -0.2
+    for E in (0.03, 0.08, 0.16), U in (0.0, 0.1, 0.2)
+        shooting = RTD.transmission_shooting(E, p, U)
+        galerkin = RTD.transmission_galerkin(E, p, U)
+        @test 0 <= shooting <= 1
+        @test galerkin ≈ shooting atol=0.005
+    end
+    free = RTD.RTDParams(V_b=0.0)
+    @test RTD.transmission_shooting(0.1, free, 0.0) ≈ 1.0
+    @test RTD.transmission_galerkin(0.1, free, 0.0) ≈ 1.0 atol=1e-6
+    U = range(0.0, 0.5; step=0.001)
+    peak, valley, ndc, G = RTD.find_ndc(U, RTD.mock_I_rtd.(U))
+    @test peak ≈ 0.15 atol=1e-5
+    @test valley ≈ 0.35 atol=1e-5
+    @test ndc ≈ 0.25 atol=1e-5
+    @test G ≈ -0.03 * 1e-3 / 0.010125 rtol=1e-4
+    U, I = RTD.iv_curve(p, 0.0:0.005:0.8)
+    peak, valley, ndc, G = RTD.find_ndc(U, I)
+    @test 0 < peak < ndc < valley < last(U)
+    @test G < 0
+    @test RTD.s2_interp(U, I)(U[23]) == I[23]
 end
 
 @testset "S3 time dependence" begin
