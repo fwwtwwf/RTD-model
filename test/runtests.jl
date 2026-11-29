@@ -1,9 +1,29 @@
 # Each student fills in their own testset. S4 checks that `] test` passes before every merge.
 using Test
 using RTD
+using LinearAlgebra
 
 @testset "S1 quantum" begin
-    # TODO (S1): infinite-well limit, T ≤ 1, T → 1 without barriers, Γ > 0, methods agree
+    p = RTD.default_params()
+    energies = collect(range(0.01, 0.3; length=70))
+    spectrum = RTD.transmission(energies, p)
+    @test all(t -> 0 <= t <= 1, spectrum)
+    @test spectrum ≈ RTD.s1_transfer.(energies, Ref(p))
+    @test RTD.transmission(0.1, RTD.RTDParams(V_b=0.0)) ≈ 1.0
+    @test RTD.transmission(0.08, p; U_bias=0.1) ≈ RTD.transmission_shooting(0.08, p, 0.1)
+    e, g = RTD.find_resonance(p)
+    @test 0 < e < p.V_b
+    @test g > 0
+    for method in (RTD.galerkin_resonance, RTD.absorbing_layer_resonance)
+        em, gm = method(p)
+        @test em ≈ e rtol=0.01
+        @test gm ≈ g rtol=0.01
+    end
+    @test RTD.shooting_resonance(RTD.s1_params(p; w_b=3.5))[2] < g
+    well = RTD.RTDParams(w_b=0.0, L_lead=0.0, W_abs=0.0)
+    energies_well = eigvals(Symmetric(Matrix(RTD.build_hamiltonian(well))))
+    exact = RTD.ħ2_over_2m0 / well.m_eff * (π / well.w_w)^2
+    @test first(energies_well) ≈ exact rtol=0.001
 end
 
 @testset "S2 transport" begin
